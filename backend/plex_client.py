@@ -16,7 +16,7 @@ from requests.exceptions import ConnectionError, Timeout
 from unidecode import unidecode
 
 from backend.media_client import BaseMediaClient
-from backend.models import PlexClientInfo, PlexPlaylistInfo, Track
+from backend.models import PlexClientInfo, PlexPlaylistInfo, Track, normalize_server_url
 
 logger = logging.getLogger(__name__)
 
@@ -184,7 +184,7 @@ class PlexClient(BaseMediaClient):
             token: Plex authentication token
             music_library: Name of the music library section
         """
-        self.url = url
+        self.url = normalize_server_url(url)
         self.token = token
         self.music_library_name = music_library
         self._server: PlexServer | None = None

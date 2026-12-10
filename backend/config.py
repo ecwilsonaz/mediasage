@@ -9,7 +9,7 @@ import yaml
 from dotenv import load_dotenv
 
 from backend.jellyfin_client import get_jellyfin_client
-from backend.models import AppConfig, DefaultsConfig, JellyfinConfig, LLMConfig, PlexConfig
+from backend.models import AppConfig, DefaultsConfig, JellyfinConfig, LLMConfig, PlexConfig, normalize_server_url
 from backend.plex_client import get_plex_client
 
 logger = logging.getLogger(__name__)
@@ -389,14 +389,14 @@ def update_config_values(updates: dict[str, Any]) -> AppConfig:
     media_server = updates.get("media_server")
 
     if "plex_url" in updates and updates["plex_url"]:
-        plex_updates["url"] = updates["plex_url"]
+        plex_updates["url"] = normalize_server_url(updates["plex_url"])
     if "plex_token" in updates and updates["plex_token"]:
         plex_updates["token"] = updates["plex_token"]
     if "music_library" in updates and updates["music_library"]:
         plex_updates["music_library"] = updates["music_library"]
 
     if "jellyfin_url" in updates and updates["jellyfin_url"]:
-        jellyfin_updates["url"] = updates["jellyfin_url"]
+        jellyfin_updates["url"] = normalize_server_url(updates["jellyfin_url"])
     if "jellyfin_token" in updates and updates["jellyfin_token"]:
         jellyfin_updates["token"] = updates["jellyfin_token"]
     if "jellyfin_music_library" in updates and updates["jellyfin_music_library"]:
