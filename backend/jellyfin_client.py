@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 
 from backend.media_client import BaseMediaClient, is_live_track
-from backend.models import PlexPlaylistInfo, Track
+from backend.models import PlexPlaylistInfo, Track, normalize_server_url
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +36,7 @@ class JellyfinClient(BaseMediaClient):
     """Client for a Jellyfin server's music library."""
 
     def __init__(self, url: str, token: str, music_library: str = "Music"):
-        self.url = url.rstrip("/")
+        self.url = normalize_server_url(url)
         self.music_library_name = music_library
 
         self._connected = False

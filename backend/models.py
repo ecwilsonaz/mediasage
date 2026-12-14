@@ -2,6 +2,7 @@
 
 import re
 from typing import Literal
+from urllib.parse import urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -88,12 +89,37 @@ class Playlist(BaseModel):
 # =============================================================================
 
 
+def normalize_server_url(url: str | None) -> str:
+    """A media server's base URL from what people paste, often the address of its web app.
+
+    "https://host:8920/web/#/home" -> "https://host:8920", "host:32400/web/index.html#!/" -> "http://host:32400".
+    Drops the query, the "#..." part and everything from a "/web" path segment on (a reverse proxy's base path
+    before it is kept), and the trailing slash; adds http:// when there's no scheme.
+    """
+    url = (url or "").strip()
+    if not url:
+        return ""
+    if "://" not in url:
+        url = "http://" + url
+    parts = urlsplit(url)
+    segments = parts.path.split("/")
+    lowered = [segment.lower() for segment in segments]
+    if "web" in lowered:
+        segments = segments[: lowered.index("web")]
+    return urlunsplit((parts.scheme, parts.netloc, "/".join(segments).rstrip("/"), "", ""))
+
+
 class PlexConfig(BaseModel):
     """Plex server connection settings."""
 
     url: str
     token: str
     music_library: str = "Music"
+
+    @field_validator("url")
+    @classmethod
+    def clean_url(cls, v: str) -> str:
+        return normalize_server_url(v)
 
 
 class JellyfinConfig(BaseModel):
@@ -102,6 +128,11 @@ class JellyfinConfig(BaseModel):
     url: str = ""
     token: str = ""  # API key from Jellyfin Dashboard > API Keys
     music_library: str = "Music"
+
+    @field_validator("url")
+    @classmethod
+    def clean_url(cls, v: str) -> str:
+        return normalize_server_url(v)
 
 
 class LLMConfig(BaseModel):
@@ -448,6 +479,7 @@ class ConfigResponse(BaseModel):
     media_server: str = "plex"
     plex_url: str
     plex_connected: bool  # The active media server, Plex or Jellyfin
+    media_error: str | None = None  # Why the active media server isn't connected
     plex_token_set: bool  # True if token is configured (without revealing it)
     music_library: str | None
     # Jellyfin fields

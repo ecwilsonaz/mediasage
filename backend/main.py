@@ -315,13 +315,15 @@ def _build_config_response(config, media_client) -> ConfigResponse:
     gen_costs = get_model_cost(generation_model, config.llm)
     gen_entry = None if is_local else CATALOG_BY_ID.get(generation_model)
     analysis_costs = get_model_cost(analysis_model, config.llm)
+    connected = media_client.is_connected() if media_client else False
 
 
     return ConfigResponse(
         version=get_version(),
         media_server=config.media_server,
         plex_url=config.plex.url,
-        plex_connected=media_client.is_connected() if media_client else False,
+        plex_connected=connected,
+        media_error=media_client.get_error() if media_client and not connected else None,
         plex_token_set=bool(config.plex.token),
         music_library=config.plex.music_library,
         jellyfin_url=config.jellyfin.url,

@@ -1884,11 +1884,12 @@ function updateSettings() {
 
     // Update status indicators
     // plex_connected reports whichever server is active; the other one's fields are hidden
+    const mediaStatus = state.config.plex_connected ? 'Connected'
+        : state.config.media_error ? `Not connected: ${state.config.media_error}` : 'Not connected';
     for (const id of ['plex-status', 'jellyfin-status']) {
         const status = document.getElementById(id);
         status.classList.toggle('connected', state.config.plex_connected);
-        status.querySelector('.status-text').textContent =
-            state.config.plex_connected ? 'Connected' : 'Not connected';
+        status.querySelector('.status-text').textContent = mediaStatus;
     }
 
     const llmStatus = document.getElementById('llm-status');
