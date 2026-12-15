@@ -623,3 +623,30 @@ class TestReportedCost:
         assert complete["token_count"] == 1100 + 800
         assert complete["estimated_cost"] == pytest.approx(selection.estimated_cost() + narrative.estimated_cost())
         assert save.call_args.kwargs["snapshot"]["estimated_cost"] == pytest.approx(complete["estimated_cost"])
+
+    def test_saved_request_keeps_refinement_questions(self, mock_plex_tracks):
+        from backend.generator import generate_playlist_stream
+        from backend.llm_client import LLMResponse
+
+        selection = LLMResponse(
+            content=json.dumps([{"artist": "Radiohead", "title": "Fake Plastic Trees"}]),
+            input_tokens=10, output_tokens=10, model="gemini-3.5-flash-lite",
+        )
+        client = MagicMock()
+        client.generate.return_value = selection
+        client.analyze.return_value = selection
+        client.parse_json_response.side_effect = [json.loads(selection.content), {"title": "T", "narrative": "N"}]
+        media = MagicMock()
+        media.get_tracks_by_filters.return_value = mock_plex_tracks[:5]
+        with patch("backend.generator.get_llm_client", return_value=client), \
+                patch("backend.generator.get_current_media_client", return_value=media), \
+                patch("backend.generator.library_cache.has_cached_tracks", return_value=False), \
+                patch("backend.generator.library_cache.save_result", return_value="abc123") as save:
+            list(generate_playlist_stream(
+                prompt="p", genres=["Rock"], decades=[],
+                refinement_answers=["Upbeat", None], refinement_questions=["Energy?", "Era?"],
+            ))
+
+        request = save.call_args.kwargs["request"]
+        assert request["refinement_answers"] == ["Upbeat", None]
+        assert request["refinement_questions"] == ["Energy?", "Era?"]

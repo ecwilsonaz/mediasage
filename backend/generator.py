@@ -185,6 +185,7 @@ def generate_playlist_stream(
     selected_dimensions: list[str] | None = None,
     additional_notes: str | None = None,
     refinement_answers: list[str | None] | None = None,
+    refinement_questions: list[str] | None = None,
     genres: list[str] | None = None,
     decades: list[str] | None = None,
     track_count: int = 25,
@@ -425,6 +426,7 @@ def generate_playlist_stream(
             request = None if seed_track else {
                 "prompt": prompt,
                 "refinement_answers": refinement_answers,
+                "refinement_questions": refinement_questions,
                 "genres": genres or [],
                 "decades": decades or [],
                 "include_untagged": include_untagged,
