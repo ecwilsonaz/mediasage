@@ -295,6 +295,7 @@ class GenerateRequest(BaseModel):
     seed_track: SeedTrackInput | None = None
     additional_notes: str | None = None
     refinement_answers: list[str | None] | None = None
+    refinement_questions: list[str] | None = None  # Question each answer replies to; kept for display only
     genres: list[str]
     decades: list[str]
     include_untagged: bool = False  # Also match tracks with no genre tag
@@ -933,6 +934,7 @@ class ResultDetail(BaseModel):
     created_at: str
     snapshot: dict
     schedulable: bool = False  # Can be refreshed on a schedule
+    request: dict | None = None  # Generation parameters (prompt playlists since scheduling was added)
 
 
 # =============================================================================

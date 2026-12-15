@@ -404,5 +404,18 @@ class TestScheduleApi:
         assert client.get("/api/schedules").json()["schedules"][0]["is_running"] is False
 
     def test_result_reports_schedulable(self, client, server):
-        assert client.get(f"/api/results/{self.save_result()}").json()["schedulable"] is True
-        assert client.get(f"/api/results/{self.save_result(request=None)}").json()["schedulable"] is False
+        saved = client.get(f"/api/results/{self.save_result()}").json()
+        assert saved["schedulable"] is True and saved["request"] == REQUEST
+        unsaved = client.get(f"/api/results/{self.save_result(request=None)}").json()
+        assert unsaved["schedulable"] is False and unsaved["request"] is None
+
+
+def test_generator_accepts_every_request_field():
+    """Scheduled runs replay GenerateRequest.model_dump() into generate_playlist_stream."""
+    import inspect
+
+    from backend.generator import generate_playlist_stream
+    from backend.models import GenerateRequest
+
+    params = GenerateRequest(**REQUEST, refinement_answers=["Upbeat"], refinement_questions=["Energy?"])
+    inspect.signature(generate_playlist_stream).bind(**params.model_dump(exclude={"seed_track"}))

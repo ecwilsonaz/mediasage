@@ -108,6 +108,7 @@ const state = {
 
     // Scheduled refresh
     resultId: null,            // Saved result behind the playlist on screen
+    refinement: [],            // [{question, answer}] answered before generating, shown with the prompt
     schedulable: false,        // Whether that result can be scheduled
     generationCost: 0,         // What one scheduled run of it would cost
     schedulePlaylistId: null,  // Playlist the schedule dialog is for
@@ -726,6 +727,7 @@ async function loadSavedResult(resultId) {
             state.narrative = snapshot.narrative || '';
             state.trackReasons = snapshot.track_reasons || {};
             state.userRequest = data.prompt || '';
+            state.refinement = refinementPairs(data.request?.refinement_questions, data.request?.refinement_answers);
             state.playlistName = snapshot.playlist_title || data.title;
             state.tokenCount = snapshot.token_count || 0;
             state.estimatedCost = snapshot.estimated_cost || 0;
@@ -1646,6 +1648,13 @@ function renderNarrativeBox() {
     `;
 }
 
+/** Answered refinement questions as [{question, answer}]; question is '' for results saved before questions were kept */
+function refinementPairs(questions, answers) {
+    return (answers || [])
+        .map((answer, i) => ({ question: questions?.[i] || '', answer }))
+        .filter(pair => pair.answer);
+}
+
 /** Collapsed "Prompt" dropdown on the results page; prompt playlists get a "Use this prompt" button */
 function renderResultsPrompt() {
     const details = document.getElementById('results-prompt');
@@ -1654,6 +1663,9 @@ function renderResultsPrompt() {
     details.classList.toggle('hidden', !text);
     details.open = false;
     document.getElementById('results-prompt-text').textContent = text || '';
+    document.getElementById('results-prompt-answers').innerHTML = (text ? state.refinement : []).map(pair => `
+        <li>${pair.question ? `<span class="results-prompt-question">${escapeHtml(pair.question)}</span> ` : ''}${escapeHtml(pair.answer)}</li>
+    `).join('');
     document.getElementById('use-prompt-btn').classList.toggle('hidden', !text || state.mode !== 'prompt');
 }
 
@@ -2501,6 +2513,7 @@ function resetPlaylistState() {
     state.narrative = '';
     state.trackReasons = {};
     state.userRequest = '';
+    state.refinement = [];
     state.selectedTrackKey = null;
     document.getElementById('prompt-input').value = '';
     updateStep();
@@ -3375,6 +3388,7 @@ async function handleGenerate() {
                 if (text) return text;
                 return null;
             });
+            request.refinement_questions = state.questions.map(q => q.question_text);
         }
     } else {
         request.seed_track = {
@@ -3408,6 +3422,7 @@ async function handleGenerate() {
             state.tokenCount = state.sessionTokens;
             state.estimatedCost = state.sessionCost;
             state.resultId = response.result_id || null;
+            state.refinement = refinementPairs(request.refinement_questions, request.refinement_answers);
             state.schedulable = !!response.schedulable;
             state.generationCost = response.estimated_cost || 0;
 

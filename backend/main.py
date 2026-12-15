@@ -1089,6 +1089,7 @@ async def generate_playlist_sse(request: GenerateRequest) -> StreamingResponse:
             selected_dimensions=selected_dimensions,
             additional_notes=request.additional_notes,
             refinement_answers=request.refinement_answers,
+            refinement_questions=request.refinement_questions,
             genres=request.genres,
             decades=request.decades,
             include_untagged=request.include_untagged,

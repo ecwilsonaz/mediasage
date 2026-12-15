@@ -1058,6 +1058,28 @@ textarea {
     overflow-wrap: anywhere;
 }
 
+.results-prompt-answers {
+    list-style: none;
+    margin: 0 0 var(--spacing-sm);
+    padding: 0;
+    color: var(--text-primary);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+}
+
+.results-prompt-answers:empty {
+    display: none;
+}
+
+.results-prompt-question {
+    display: block;
+    color: var(--text-muted);
+}
+
+.results-prompt-answers li + li {
+    margin-top: var(--spacing-xs);
+}
+
 /* Results — Back Link */
 .results-back-link {
     display: inline-block;
