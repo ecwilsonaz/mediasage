@@ -1023,6 +1023,41 @@ textarea {
     margin: 0;
 }
 
+/* Results — Prompt dropdown */
+.results-prompt {
+    margin-bottom: var(--spacing-xs);
+}
+
+.results-prompt.hidden {
+    display: none;
+}
+
+.results-prompt-summary {
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    width: fit-content;
+}
+
+.results-prompt-summary:hover {
+    color: var(--text-primary);
+}
+
+.results-prompt-body {
+    margin-top: var(--spacing-xs);
+    padding-left: var(--spacing-md);
+    border-left: 2px solid var(--border);
+}
+
+.results-prompt-text {
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0 0 var(--spacing-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 /* Results — Back Link */
 .results-back-link {
     display: inline-block;

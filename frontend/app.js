@@ -725,6 +725,7 @@ async function loadSavedResult(resultId) {
             state.playlistTitle = snapshot.playlist_title || data.title;
             state.narrative = snapshot.narrative || '';
             state.trackReasons = snapshot.track_reasons || {};
+            state.userRequest = data.prompt || '';
             state.playlistName = snapshot.playlist_title || data.title;
             state.tokenCount = snapshot.token_count || 0;
             state.estimatedCost = snapshot.estimated_cost || 0;
@@ -1643,17 +1644,31 @@ function renderNarrativeBox() {
     container.innerHTML = `
         <p class="narrative-text">${escapeHtml(state.narrative)}</p>
     `;
+}
 
-    // Update prompt pill
-    const promptPill = document.getElementById('results-prompt-pill');
-    if (promptPill) {
-        if (state.userRequest) {
-            promptPill.textContent = `\u{1F4AC} "${state.userRequest}"`;
-            promptPill.classList.remove('hidden');
-        } else {
-            promptPill.classList.add('hidden');
-        }
-    }
+/** Collapsed "Prompt" dropdown on the results page; prompt playlists get a "Use this prompt" button */
+function renderResultsPrompt() {
+    const details = document.getElementById('results-prompt');
+    if (!details) return;
+    const text = state.userRequest;
+    details.classList.toggle('hidden', !text);
+    details.open = false;
+    document.getElementById('results-prompt-text').textContent = text || '';
+    document.getElementById('use-prompt-btn').classList.toggle('hidden', !text || state.mode !== 'prompt');
+}
+
+/** Start a new prompt playlist with the prompt from the results on screen */
+function useResultsPrompt() {
+    const prompt = state.userRequest;
+    if (!prompt) return;
+    resetPlaylistState();
+    state.mode = 'prompt';
+    updateMode();
+    history.pushState(null, '', '#playlist-prompt');
+    const input = document.getElementById('prompt-input');
+    input.value = prompt;
+    window.scrollTo(0, 0);
+    input.focus();
 }
 
 function showTrackReason(ratingKey) {
@@ -1750,6 +1765,7 @@ function closeBottomSheet() {
 function updatePlaylist() {
     // Render narrative box
     renderNarrativeBox();
+    renderResultsPrompt();
 
     const container = document.getElementById('playlist-tracks');
     container.innerHTML = state.playlist.map((track, index) => `
@@ -2934,6 +2950,8 @@ function setupEventListeners() {
     document.getElementById('regenerate-btn').addEventListener('click', handleGenerate);
 
     // Back to filters
+    document.getElementById('use-prompt-btn').addEventListener('click', useResultsPrompt);
+
     document.getElementById('back-to-filters-btn').addEventListener('click', () => {
         state.step = 'filters';
         updateStep();
