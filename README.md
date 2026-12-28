@@ -367,7 +367,7 @@ Environment variables are optional, for scripted or automated installs. A variab
 | `PLEX_TIMEOUT` | Seconds to wait for a Plex request (default: 300) |
 | `PLEX_SYNC_PAGE_SIZE` | Tracks per Plex request during a sync (default: 5000) |
 | `OLLAMA_URL` | Ollama server URL (default: `http://localhost:11434`) |
-| `OLLAMA_CONTEXT_WINDOW` | Override detected context window for Ollama (default: 32768) |
+| `OLLAMA_CONTEXT_WINDOW` | Override the detected Ollama context limit (fallback: 32768). MediaSage requests a smaller window when the prompt and response budget fit. |
 | `CUSTOM_LLM_URL` | Custom OpenAI-compatible API base URL |
 | `CUSTOM_LLM_API_KEY` | API key for custom provider (if required) |
 | `CUSTOM_LLM_MODEL` | Model name for the custom provider, used for analysis and generation |

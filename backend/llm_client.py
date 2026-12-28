@@ -28,6 +28,18 @@ TOKENS_PER_TRACK = 40
 TOKENS_PER_ALBUM = 25
 
 
+def _ollama_request_context(prompt: str, system: str, limit: int) -> int:
+    """Treat the configured window as a ceiling, even for small analysis calls."""
+    # Estimate conservatively without a model-specific tokenizer. One token per
+    # UTF-8 byte leaves headroom for punctuation and multilingual track names.
+    input_budget = len(prompt.encode("utf-8")) + len(system.encode("utf-8"))
+    # Allow for the chat template, reasoning and response. Round up in blocks
+    # so small prompt changes don't keep changing the runner's context size.
+    block = 8192
+    required = input_budget + 8192
+    return min(limit, ((required + block - 1) // block) * block)
+
+
 @dataclass
 class LLMResponse:
     """Response from an LLM call."""
@@ -251,7 +263,8 @@ class LLMClient:
         Returns:
             LLMResponse with content and token counts
         """
-        logger.info("Calling Ollama API with %d char prompt", len(prompt))
+        context = _ollama_request_context(prompt, system, self.config.ollama_context_window)
+        logger.info("Calling Ollama API with %d char prompt and num_ctx=%d", len(prompt), context)
         ollama_url = self.config.ollama_url.rstrip("/")
 
         with httpx.Client(timeout=self.config.request_timeout) as client:
@@ -262,9 +275,8 @@ class LLMClient:
                     "prompt": prompt,
                     "system": system,
                     "stream": False,
-                    # Ollama otherwise uses its small default context and silently drops the
-                    # start of prompts sized for the model's full context window
-                    "options": {"num_ctx": self.config.ollama_context_window},
+                    # Always set num_ctx to avoid silent truncation at Ollama's default (#24).
+                    "options": {"num_ctx": context},
                 },
             )
             response.raise_for_status()
