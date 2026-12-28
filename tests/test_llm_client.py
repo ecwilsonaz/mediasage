@@ -299,7 +299,7 @@ class TestOllamaProvider:
             call_args = mock_client_instance.post.call_args
             assert "/api/generate" in call_args[0][0]
 
-    def _ollama_call(self, response_text, context_window=40960):
+    def _ollama_call(self, response_text, context_window=40960, prompt="prompt", system="system"):
         from backend.llm_client import LLMClient
         from backend.models import LLMConfig
 
@@ -312,7 +312,7 @@ class TestOllamaProvider:
         with patch("backend.llm_client.httpx.Client") as mock_httpx:
             http = mock_httpx.return_value.__enter__.return_value
             http.post.return_value = mock_response
-            result = LLMClient(config)._complete_ollama("prompt", "system", "qwen3:8b")
+            result = LLMClient(config)._complete_ollama(prompt, system, "qwen3:8b")
         return result, http.post.call_args.kwargs["json"]
 
     def test_ollama_uses_configured_timeout(self):
@@ -407,9 +407,22 @@ class TestOllamaProvider:
         with patch.object(client, "_complete_gemini", return_value=reply):
             assert client.generate("prompt", "system").estimated_cost() == 0.30
 
+    def test_ollama_sizes_context_for_small_playlist(self):
+        prompt = "\n".join(f"{i}. Artist - Title (Album, 2026)" for i in range(100))
+        _, body = self._ollama_call("[]", context_window=131072, prompt=prompt)
+        assert body["options"] == {"num_ctx": 16384}
+
+    def test_ollama_counts_system_and_multibyte_text(self):
+        _, body = self._ollama_call("[]", prompt="曲" * 2500, system="a" * 1000)
+        assert body["options"] == {"num_ctx": 24576}
+
+    def test_ollama_respects_small_context_limit(self):
+        _, body = self._ollama_call("[]", context_window=4096)
+        assert body["options"] == {"num_ctx": 4096}
+
     def test_ollama_sends_context_window(self):
         """Without num_ctx Ollama truncates prompts sized for the full context (#24)."""
-        _, body = self._ollama_call("[]", context_window=40960)
+        _, body = self._ollama_call("[]", context_window=40960, prompt="track " * 10000)
         assert body["options"] == {"num_ctx": 40960}
 
     def test_ollama_strips_inline_thinking(self):
